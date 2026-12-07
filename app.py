@@ -3,7 +3,7 @@ import pandas as pd
 import math
 
 st.set_page_config(
-    page_title="2026年11月 Honda 銷售條件試算",
+    page_title="2026年12月 Honda 銷售條件試算",
     page_icon="🚗",
     layout="centered"
 )
@@ -67,15 +67,14 @@ st.markdown(f"""
 <div class="honda-header">
   <img class="honda-logo" src="data:image/png;base64,{LOGO_B64}" alt="Honda">
   <div>
-    <h1>2026年11月 Honda 銷售條件試算</h1>
-    <p>內促 ＋ SP銷售支援金 ＋ HTW銷售顧問獎勵（累點制）＋ 備註1車險獎勵　｜　領牌期間 2026/11/01–11/30</p>
+    <h1>2026年12月 Honda 銷售條件試算</h1>
+    <p>內促 ＋ SP銷售支援金 ＋ HTW銷售顧問獎勵 ＋ 備註獎勵　｜　領牌期間 2026/12/01–12/31</p>
   </div>
 </div>
 """, unsafe_allow_html=True)
 
 # ── 篩選器 ───────────────────────────────────────────────
 col1, col2 = st.columns(2)
-
 with col1:
     tier = st.radio(
         "① 各車型銷售台數（內促門檻）",
@@ -84,21 +83,26 @@ with col1:
         index=1
     )
     note1_option = st.radio(
-        "③ 上月首年車體續保率（備註1，取9月成績）",
+        "③ 上月首年車體續保率（備註1，取11月成績）",
         ["60% 以上 → +7,000", "低於 60% → +3,000", "無母數（一年以下）→ +5,000", "無母數（一年以上）→ +3,000"]
     )
-
 with col2:
-    htw_tier = st.radio(
-        "② HTW 累計點數級距",
-        ["累9點以上（$5,500/點）", "累7~8點（$4,500/點）", "累5~6點（$3,500/點）", "累3~4點（$2,500/點）", "未達3點（不發放）"],
-        index=0
+    total_sales = st.radio(
+        "② HTW 本月全車系領牌台數（不含 PRELUDE）",
+        ["1台", "2台", "3台", "4台以上"],
+        horizontal=True,
+        index=3
+    )
+    civic_price = st.number_input(
+        "CIVIC e:HEV 牌價（內促 = 2%，無條件刪去到百位數）",
+        min_value=0, value=1289000, step=1000, format="%d"
     )
 
-# ── HTW 累點計算（每台 = 該車型點數 × 每點金額）─────────────
-htw_rate = {"累9點以上（$5,500/點）":5500, "累7~8點（$4,500/點）":4500, "累5~6點（$3,500/點）":3500,
-            "累3~4點（$2,500/點）":2500, "未達3點（不發放）":0}[htw_tier]
-st.markdown(f'<div class="htw-box">📊 HTW 每點 <strong>${htw_rate:,}</strong>　｜　國產 e:HEV（HR-V e:HEV、FIT e:HEV、CR-V e:HEV）2點 = <strong>${htw_rate*2:,}</strong>/台　｜　進口（ZR-V、CIVIC）＆國產汽油（CR-V VTi-S/S、HR-V S、FIT Home）1點 = <strong>${htw_rate:,}</strong>/台　｜　PRELUDE 不計</div>', unsafe_allow_html=True)
+# ── HTW（依台數計算單台獎金）─────────────────────────────
+htw_hev_map = {"1台":8000, "2台":9000, "3台":11000, "4台以上":12000}
+htw_hev   = htw_hev_map[total_sales]   # 國產電油
+htw_other = 5000                        # 國產汽油＋進口
+st.markdown(f'<div class="htw-box">📊 HTW 單台獎金（{total_sales}）　｜　國產電油（HR-V e:HEV、FIT e:HEV、CR-V e:HEV）<strong>${htw_hev:,}</strong>/台　｜　國產汽油＋進口（HR-V S、FIT Home、CR-V VTi-S/S、ZR-V、CIVIC）<strong>${htw_other:,}</strong>/台　｜　PRELUDE 不計</div>', unsafe_allow_html=True)
 
 # ── 備註1 ────────────────────────────────────────────────
 note1_map = {
@@ -109,93 +113,93 @@ note1_map = {
 }
 note1 = note1_map[note1_option]
 
-# ── 備註2 & 備註3 ─────────────────────────────────────────
+# ── 備註3／4／5 ──────────────────────────────────────────
+note3_option = st.select_slider(
+    "④ 備註3：本月現訂交台數（每台加給）",
+    options=["未達3台（無）", "3台（+3,000/台）", "5台（+4,000/台）", "7台以上（+5,000/台）"],
+    value="7台以上（+5,000/台）"
+)
+note3_map = {"未達3台（無）":0, "3台（+3,000/台）":3000, "5台（+4,000/台）":4000, "7台以上（+5,000/台）":5000}
+n3_all = note3_map[note3_option]
+
 tg1, tg2 = st.columns(2)
 with tg1:
-    note2_on = st.toggle(
-        "④ 備註2：現訂交庫存車（每台 +2,000）",
+    n3_stock_on = st.toggle(
+        "　 備註3：CR-V e:HEV S 為12月前庫存（再 +3,000/台）",
         value=True,
-        help="11月底清空11月前庫存，CR-V庫存車再+3,000"
+        help="販售12月前庫存 CR-V e:HEV S，每台再+3,000"
     )
 with tg2:
-    note2_crv_extra = st.toggle(
-        "　 備註2 CR-V 清空庫存（CR-V 再 +3,000）",
+    note5_on = st.toggle(
+        "⑥ 備註5：所屬課為庫存 CR-V e:HEV S 前二課（每台 +2,000）",
         value=True,
-        help="清空11月前CR-V庫存，每台CR-V額外+3,000"
-    ) if note2_on else False
+        help="12月前庫存 CR-V e:HEV S 銷售3台以上的課，銷售最多的前二課，課員每台12月現訂交+2,000"
+    )
 
-note3_option = st.select_slider(
-    "⑤ 備註3：本月現訂交台數（CR-V e:HEV S/P 加給）",
-    options=["未達5台（無加給）", "5台（+2,000/台）", "6台（+5,000/台）", "7台以上（+8,000/台）"],
-    value="7台以上（+8,000/台）"
+note4_option = st.radio(
+    "⑤ 備註4：法人達成率（需本人12月販售5台以上，CR-V 現訂交每台加給；直販車不計）",
+    ["達成率110%（CR-V +10,000/台）", "達成率100%（CR-V +5,000/台）", "未達成（無）"],
+    horizontal=True
 )
-note3_crv_p_map = {
-    "未達5台（無加給）": 0,
-    "5台（+2,000/台）": 2000,
-    "6台（+5,000/台）": 5000,
-    "7台以上（+8,000/台）": 8000,
-}
-note3_crv_p = note3_crv_p_map[note3_option]
+n4_crv = {"達成率110%（CR-V +10,000/台）":10000, "達成率100%（CR-V +5,000/台）":5000, "未達成（無）":0}[note4_option]
+n5_all = 2000 if note5_on else 0
 
-is_high  = (tier == "4 台以上")
-n2_base  = 2000 if note2_on else 0
+is_high = (tier == "4 台以上")
+
+def floor100(val):
+    """無條件刪去到百位數"""
+    return math.floor(val / 100) * 100
+
+civic_neicu = floor100(civic_price * 0.02)
 
 # ── 車型資料 ─────────────────────────────────────────────
-# is_crv=True   → 備注2 CR-V加給適用
-# is_prelude=True → HTW不計（PRELUDE不計）
-# note5=True    → CIVIC備注5預接獎勵+5,000
-# crv_p=True    → 備注3 CR-V e:HEV P加給適用
+# htw: "hev"=國產電油 / "other"=國產汽油＋進口 / None=不計（PRELUDE）
+# nL/nH=None → 本月無內促（CR-V e:HEV S）
 car_data = [
-    {"section":"PRELUDE","model":"e:HEV 26'年",    "nL":10000,"nH":10000,"sp":0,    "sp_note":"無",              "is_prelude":True, "is_crv":False,"crv_p":False,"pts":0,"note5":False},
-    {"section":"CIVIC",  "model":"e:HEV 26'年",    "nL":0,    "nH":0,   "sp":0,    "sp_note":"無（上市發佈）",   "is_prelude":False,"is_crv":False,"crv_p":False,"pts":1,"note5":True},
-    {"section":"ZR-V",   "model":"e:HEV 26'年",    "nL":10000,"nH":15000,"sp":6000,"sp_note":"B案",             "is_prelude":False,"is_crv":False,"crv_p":False,"pts":1,"note5":False},
-    {"section":"HR-V",   "model":"S",              "nL":19000,"nH":21000,"sp":15000,"sp_note":"F案",            "is_prelude":False,"is_crv":False,"crv_p":False,"pts":1,"note5":False},
-    {"section":"HR-V",   "model":"e:HEV S",        "nL":23000,"nH":25000,"sp":22000,"sp_note":"F案",            "is_prelude":False,"is_crv":False,"crv_p":False,"pts":2,"note5":False},
-    {"section":"HR-V",   "model":"e:HEV P",        "nL":25000,"nH":27000,"sp":32000,"sp_note":"F案",            "is_prelude":False,"is_crv":False,"crv_p":False,"pts":2,"note5":False},
-    {"section":"FIT",    "model":"Home",            "nL":37000,"nH":37000,"sp":10000,"sp_note":"D案",            "is_prelude":False,"is_crv":False,"crv_p":False,"pts":1,"note5":False},
-    {"section":"FIT",    "model":"e:HEV",           "nL":41000,"nH":41000,"sp":25000,"sp_note":"D案",            "is_prelude":False,"is_crv":False,"crv_p":False,"pts":2,"note5":False},
-    {"section":"CR-V",   "model":"e:HEV S",        "nL":22000,"nH":24000,"sp":27000,"sp_note":"D案",            "is_prelude":False,"is_crv":True, "crv_p":True,"pts":2,"note5":False},
-    {"section":"CR-V",   "model":"e:HEV P",        "nL":22000,"nH":24000,"sp":19000,"sp_note":"C案",            "is_prelude":False,"is_crv":True, "crv_p":True, "pts":2,"note5":False},
-    {"section":"CR-V",   "model":"VTi-S / S",      "nL":15000,"nH":15000,"sp":5000, "sp_note":"A案",            "is_prelude":False,"is_crv":True, "crv_p":False,"pts":1,"note5":False},
+    {"section":"PRELUDE","model":"e:HEV 26'年","nL":10000,"nH":10000,"sp":0,    "sp_note":"無",              "htw":None,   "is_crv":False,"crv_s":False},
+    {"section":"CIVIC",  "model":"e:HEV",       "nL":civic_neicu,"nH":civic_neicu,"sp":0,"sp_note":"上市後無",  "htw":"other","is_crv":False,"crv_s":False},
+    {"section":"ZR-V",   "model":"e:HEV 26'年","nL":10000,"nH":15000,"sp":6000, "sp_note":"B案",             "htw":"other","is_crv":False,"crv_s":False},
+    {"section":"HR-V",   "model":"S",          "nL":19000,"nH":21000,"sp":17000,"sp_note":"E案",             "htw":"other","is_crv":False,"crv_s":False},
+    {"section":"HR-V",   "model":"e:HEV S",    "nL":23000,"nH":25000,"sp":22000,"sp_note":"E案",             "htw":"hev",  "is_crv":False,"crv_s":False},
+    {"section":"HR-V",   "model":"e:HEV P",    "nL":25000,"nH":27000,"sp":42000,"sp_note":"E案",             "htw":"hev",  "is_crv":False,"crv_s":False},
+    {"section":"FIT",    "model":"Home",       "nL":37000,"nH":37000,"sp":14000,"sp_note":"D案",             "htw":"other","is_crv":False,"crv_s":False},
+    {"section":"FIT",    "model":"e:HEV",      "nL":41000,"nH":41000,"sp":25000,"sp_note":"D案",             "htw":"hev",  "is_crv":False,"crv_s":False},
+    {"section":"CR-V",   "model":"e:HEV S",    "nL":None, "nH":None, "sp":32000,"sp_note":"E案",             "htw":"hev",  "is_crv":True, "crv_s":True},
+    {"section":"CR-V",   "model":"e:HEV P",    "nL":30000,"nH":32000,"sp":29000,"sp_note":"C案",             "htw":"hev",  "is_crv":True, "crv_s":False},
+    {"section":"CR-V",   "model":"VTi-S / S",  "nL":15000,"nH":15000,"sp":0,    "sp_note":"延長保固（無現金）","htw":"other","is_crv":True, "crv_s":False},
 ]
 
-# ── 計算 ─────────────────────────────────────────────────
+def calc(car):
+    neicu = car["nH"] if is_high else car["nL"]
+    neicu = neicu or 0
+    htw_val = 0 if car["htw"] is None else (htw_hev if car["htw"] == "hev" else htw_other)
+    n3 = n3_all + (3000 if (car["crv_s"] and n3_stock_on and n3_all > 0) else 0)
+    n4 = n4_crv if car["is_crv"] else 0
+    n5 = n5_all
+    total = neicu + car["sp"] + htw_val + note1 + n3 + n4 + n5
+    return neicu, htw_val, n3, n4, n5, total
+
 totals, rows = [], []
 for car in car_data:
-    neicu     = car["nH"] if is_high else car["nL"]
-    sp        = car["sp"]
-    htw_val   = car["pts"] * htw_rate
-    n1        = note1
-    n2        = n2_base + (3000 if (note2_on and note2_crv_extra and car["is_crv"]) else 0)
-    n3        = note3_crv_p if car["crv_p"] else 0
-    n5        = 5000 if car["note5"] else 0
-
-    # CIVIC 內促TBD
-    if car["note5"]:
-        neicu_label = "待公佈"
-        total = sp + htw_val + n1 + n2 + n5
+    neicu, htw_val, n3, n4, n5, total = calc(car)
+    totals.append(total)
+    if car["nL"] is None:
+        neicu_label = "—（本月無）"
+    elif car["section"] == "CIVIC":
+        neicu_label = f"${neicu:,}（2%）"
     else:
         neicu_label = f"${neicu:,}"
-        total = neicu + sp + htw_val + n1 + n2 + n3
-
-    totals.append(total)
-
-    sp_display  = f"${sp:,}（{car['sp_note']}）" if sp > 0 else f"$0（{car['sp_note']}）"
-    htw_display = "—（PRELUDE不計）" if car["is_prelude"] else f"${htw_val:,}（{car['pts']}點）"
-    n2_display  = f"+${n2:,}" if n2 > 0 else "—"
-    n3_display  = f"+${n3:,}" if n3 > 0 else ""
-    n5_display  = "+$5,000（備5）" if n5 > 0 else ""
-
     rows.append({
         "車系":            car["section"],
         "車型":            car["model"],
         "內促":            neicu_label,
-        "SP最高現金":      sp_display,
-        "HTW":         htw_display,
-        "備註1":           f"+${n1:,}",
-        "備註2":           n2_display,
-        "每台合計（最高）": ("待公佈+" if car["note5"] else "") + f"${total:,}",
-        "_total":          total,
+        "SP最高現金":      f"${car['sp']:,}（{car['sp_note']}）",
+        "HTW":             "—（PRELUDE不計）" if car["htw"] is None else f"${htw_val:,}",
+        "備註1":           f"+${note1:,}",
+        "備註3":           f"+${n3:,}" if n3 else "—",
+        "備註4":           f"+${n4:,}" if n4 else "—",
+        "備註5":           f"+${n5:,}" if n5 else "—",
+        "每台合計（最高）": f"${total:,}",
     })
 
 max_total = max(totals)
@@ -205,19 +209,19 @@ max_car   = car_data[totals.index(max_total)]
 st.markdown(f"""
 <div class="metric-row">
   <div class="metric-card htw">
-    <div class="m-label">HTW e:HEV（2點）</div>
-    <div class="m-value">${htw_rate*2:,}</div>
-    <div class="m-sub">每點 ${htw_rate:,}</div>
+    <div class="m-label">HTW 國產電油</div>
+    <div class="m-value">${htw_hev:,}</div>
+    <div class="m-sub">{total_sales}</div>
   </div>
   <div class="metric-card htw">
-    <div class="m-label">HTW 汽油/進口（1點）</div>
-    <div class="m-value">${htw_rate:,}</div>
-    <div class="m-sub">每點 ${htw_rate:,}</div>
+    <div class="m-label">HTW 汽油/進口</div>
+    <div class="m-value">${htw_other:,}</div>
+    <div class="m-sub">固定</div>
   </div>
   <div class="metric-card">
     <div class="m-label">備註1 每台加給</div>
     <div class="m-value">+${note1:,}</div>
-    <div class="m-sub">{'60%以上' if note1==7000 else '低於60%' if '低於' in note1_option else '無母數一年以下' if '一年以下' in note1_option else '無母數一年以上'}</div>
+    <div class="m-sub">{note1_option.split(' →')[0]}</div>
   </div>
   <div class="metric-card best">
     <div class="m-label">🏆 本月最高獎金車型</div>
@@ -229,58 +233,48 @@ st.markdown(f"""
 
 # ── 明細表格 ─────────────────────────────────────────────
 st.markdown('<div class="section-label">各車型每台獎金明細</div>', unsafe_allow_html=True)
-
-df = pd.DataFrame(rows).drop(columns=["_total"])
+df = pd.DataFrame(rows)
 
 def style_table(df_in):
     def row_style(row):
-        total_str = row["每台合計（最高）"].replace("待公佈+","").replace("$","").replace(",","")
-        try:
-            if int(total_str) == max_total:
-                return ["background-color:#fff0f0; font-weight:bold; color:#cc0000"] * len(row)
-        except:
-            pass
+        if int(row["每台合計（最高）"].replace("$","").replace(",","")) == max_total:
+            return ["background-color:#fff0f0; font-weight:bold; color:#cc0000"] * len(row)
         return [""] * len(row)
     return df_in.style.apply(row_style, axis=1)
 
-st.dataframe(
-    style_table(df),
-    width="stretch",
-    hide_index=True,
-    height=430
-)
+st.dataframe(style_table(df), width="stretch", hide_index=True, height=430)
 
 # ── 計算式展開 ────────────────────────────────────────────
 with st.expander("📋 查看各車型詳細計算式"):
     for car, total in zip(car_data, totals):
-        neicu   = car["nH"] if is_high else car["nL"]
-        htw_val = car["pts"] * htw_rate
-        n2      = n2_base + (3000 if (note2_on and note2_crv_extra and car["is_crv"]) else 0)
-        n3      = note3_crv_p if car["crv_p"] else 0
-        n5      = 5000 if car["note5"] else 0
-        color   = "#cc0000" if total == max_total else "#333"
-        bold    = "700" if total == max_total else "400"
-
-        if car["note5"]:
-            formula = f"內促 待公佈 ＋ SP ${car['sp']:,} ＋ HTW ${htw_val:,} ＋ 備1 ${note1:,} ＋ 備2 ${n2:,} ＋ 備5 $5,000 ＝ 待公佈+${total:,}"
+        neicu, htw_val, n3, n4, n5, _ = calc(car)
+        color = "#cc0000" if total == max_total else "#333"
+        bold  = "700" if total == max_total else "400"
+        parts = []
+        if car["nL"] is None:
+            parts.append("內促 —")
+        elif car["section"] == "CIVIC":
+            parts.append(f"內促 ${neicu:,}（牌價${civic_price:,}×2%↓百位）")
         else:
-            parts = [f"內促 ${neicu:,}", f"SP ${car['sp']:,}", f"HTW ${htw_val:,}", f"備1 ${note1:,}"]
-            if n2: parts.append(f"備2 ${n2:,}")
-            if n3: parts.append(f"備3 ${n3:,}")
-            formula = " ＋ ".join(parts) + f" ＝ ${total:,}"
-
+            parts.append(f"內促 ${neicu:,}")
+        parts += [f"SP ${car['sp']:,}", "HTW不計" if car["htw"] is None else f"HTW ${htw_val:,}", f"備1 ${note1:,}"]
+        if n3: parts.append(f"備3 ${n3:,}")
+        if n4: parts.append(f"備4 ${n4:,}")
+        if n5: parts.append(f"備5 ${n5:,}")
         st.markdown(
-            f"<span style='color:{color};font-weight:{bold}'>"
-            f"**{car['section']} {car['model']}**　{formula}"
-            f"</span>",
+            f"<span style='color:{color};font-weight:{bold}'>**{car['section']} {car['model']}**　"
+            + " ＋ ".join(parts) + f" ＝ **${total:,}**</span>",
             unsafe_allow_html=True
         )
 
 st.markdown("---")
-st.caption("※ HTW 累點制：國產 e:HEV（HR-V e:HEV S/P、FIT e:HEV、CR-V e:HEV S/P）2點；進口（ZR-V、CIVIC）及國產汽油（CR-V VTi-S/S、HR-V S、FIT Home）1點；PRELUDE 不計。（11/4 更新）累3-4點 $2,500/點、累5-6點 $3,500/點、累7-8點 $4,500/點、累9點以上 $5,500/點。")
-st.caption("※ SP 取各方案最高現金選項。CIVIC/PRELUDE SP本月無現金（延保為加價購）。CR-V VTi-S/S A案需加選延長保固。")
-st.caption("※ 備註1 取2026年9月成績。ZR-V 另有乙式保險+$3,000獎勵（未含於本表）。")
-st.caption("※ 備註2：現訂交庫存車每台+2,000；11月底清空11月前庫存 → CR-V 再+3,000。")
-st.caption("※ 備註3：現訂交5台+→CR-V e:HEV S/P每台+2,000；6台+→+5,000；7台+→+8,000（取最高適用）。")
-st.caption("※ 備註5：CIVIC 上市前準備預接獎勵每台+5,000（需12/31前領牌），內促待上市公佈。")
+st.caption("※ HTW：依12月全車系領牌台數（不含PRELUDE）計算單台獎金。國產電油 1台$8,000／2台$9,000／3台$11,000／4台以上$12,000；國產汽油＋進口每台$5,000。")
+st.caption("※ SP 取各方案最高現金選項。CR-V VTi-S/S 本月僅延長保固（無現金）；CIVIC 上市後 SP 為 0；PRELUDE 無。")
+st.caption("※ 內促：CIVIC 以牌價 2% 計算（無條件刪去到百位數）；CR-V e:HEV S 本月無內促。")
+st.caption("※ 備註1 取2026年11月成績。ZR-V 另有乙式保險 +$3,000（未含於本表）。")
+st.caption("※ 備註2：12/6前以第4台內促計算。")
+st.caption("※ 備註3：現訂交3台以上 $3,000/台、5台 $4,000/台、7台 $5,000/台；販售12月前庫存 CR-V e:HEV S 每台再 +$3,000（例：5台含2台庫存 e:HEV S → 20,000＋6,000＝26,000）。")
+st.caption("※ 備註4：法人達成率100%且本人販售5台以上，CR-V 現訂交每台 +$5,000；達成率110% 每台 +$10,000（直販車不計）。")
+st.caption("※ 備註5：12月前庫存 CR-V e:HEV S 銷售3台以上的課，銷售最多的前二課，課員每台12月現訂交 +$2,000。")
+st.caption("※ 備註6：12月不留庫存，每留1台庫存，內促／直販車每台 -$2,000（未含於本表）。")
 st.caption("※ 本試算表僅供參考，實際獎金依 Honda Taiwan 官方公告為準。")
