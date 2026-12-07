@@ -243,23 +243,33 @@ st.markdown(f"""
 st.markdown('<div class="section-label">各車型每台獎金明細</div>', unsafe_allow_html=True)
 df = pd.DataFrame(rows)
 
-def style_table(df_in):
-    def row_style(row):
-        if int(row["每台合計（最高）"].replace("$","").replace(",","")) == max_total:
-            return ["background-color:#fff0f0; font-weight:bold; color:#cc0000"] * len(row)
-        return [""] * len(row)
-    return df_in.style.apply(row_style, axis=1)
+# 用 HTML 表格，手機左右滑動時「車系／車型」也會固定
+import html as _html
+TABLE_CSS = """<style>
+.bt-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid #e6e6e6;border-radius:10px;background:#fff;margin-bottom:12px}
+.bt{border-collapse:separate;border-spacing:0;font-size:13px;white-space:nowrap;width:100%}
+.bt th,.bt td{padding:8px 10px;border-bottom:1px solid #f0f0f0;text-align:left;background:#fff}
+.bt th{background:#fafafa;color:#666;font-weight:600}
+.bt .s1,.bt .s2{position:sticky;z-index:2;box-sizing:border-box}
+.bt .s1{left:0;width:80px;min-width:80px;max-width:80px}
+.bt .s2{left:80px;width:100px;min-width:100px;max-width:100px;box-shadow:2px 0 4px rgba(0,0,0,0.08);overflow:hidden;text-overflow:ellipsis}
+.bt th.s1,.bt th.s2{z-index:3;background:#fafafa}
+.bt tr.best td{background:#fff0f0;color:#cc0000;font-weight:700}
+.bt tr:last-child td{border-bottom:none}
+</style>"""
 
-st.dataframe(
-    style_table(df),
-    width="stretch",
-    hide_index=True,
-    height=430,
-    column_config={
-        "車系": st.column_config.TextColumn("車系", pinned=True),
-        "車型": st.column_config.TextColumn("車型", pinned=True),
-    },
-)
+def render_table(df_in):
+    cols = list(df_in.columns)
+    cls = lambda i: ' class="s1"' if i == 0 else (' class="s2"' if i == 1 else "")
+    head = "".join(f"<th{cls(i)}>{_html.escape(str(c))}</th>" for i, c in enumerate(cols))
+    body = ""
+    for _, row in df_in.iterrows():
+        best = int(row["每台合計（最高）"].replace("$", "").replace(",", "")) == max_total
+        tds = "".join(f"<td{cls(i)}>{_html.escape(str(row[c]))}</td>" for i, c in enumerate(cols))
+        body += f'<tr class="best">{tds}</tr>' if best else f"<tr>{tds}</tr>"
+    return f'{TABLE_CSS}<div class="bt-wrap"><table class="bt"><thead><tr>{head}</tr></thead><tbody>{body}</tbody></table></div>'
+
+st.markdown(render_table(df), unsafe_allow_html=True)
 
 # ── 計算式展開 ────────────────────────────────────────────
 with st.expander("📋 查看各車型詳細計算式"):
