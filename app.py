@@ -130,6 +130,12 @@ crvs_count = st.select_slider(
 )
 n_sign = crvs_count * 1000
 
+n3_stock_on = st.toggle(
+    "　 備註3：CR-V e:HEV S 為12月前庫存（再 +3,000/台）",
+    value=True,
+    help="販售12月前庫存 CR-V e:HEV S，每台再+3,000"
+)
+
 note5_on = st.toggle(
         "⑥ 備註5：所屬課為庫存 CR-V e:HEV S 前二課（每台 +2,000）",
         value=True,
@@ -173,16 +179,17 @@ def calc(car):
     neicu = car["nH"] if is_high else car["nL"]
     neicu = neicu or 0
     htw_val = 0 if car["htw"] is None else (htw_hev if car["htw"] == "hev" else htw_other)
-    n3 = n3_all
+    n1 = 0 if car["crv_s"] else note1   # CR-V e:HEV S 走簽呈案，不加備註1
+    n3 = n3_all + (3000 if (car["crv_s"] and n3_stock_on and n3_all > 0) else 0)
     n4 = n4_crv if car["is_crv"] else 0
     n5 = n5_all
     ns = n_sign
-    total = neicu + car["sp"] + htw_val + note1 + n3 + n4 + n5 + ns
-    return neicu, htw_val, n3, n4, n5, ns, total
+    total = neicu + car["sp"] + htw_val + n1 + n3 + n4 + n5 + ns
+    return neicu, htw_val, n1, n3, n4, n5, ns, total
 
 totals, rows = [], []
 for car in car_data:
-    neicu, htw_val, n3, n4, n5, ns, total = calc(car)
+    neicu, htw_val, n1, n3, n4, n5, ns, total = calc(car)
     totals.append(total)
     if car["nL"] is None:
         neicu_label = "—（本月無）"
@@ -196,7 +203,7 @@ for car in car_data:
         "內促":            neicu_label,
         "SP最高現金":      f"${car['sp']:,}（{car['sp_note']}）",
         "HTW":             "—（PRELUDE不計）" if car["htw"] is None else f"${htw_val:,}",
-        "備註1":           f"+${note1:,}",
+        "備註1":           f"+${n1:,}" if n1 else "—（簽呈案不加）",
         "備註3":           f"+${n3:,}" if n3 else "—",
         "備註4":           f"+${n4:,}" if n4 else "—",
         "備註5":           f"+${n5:,}" if n5 else "—",
@@ -249,7 +256,7 @@ st.dataframe(style_table(df), width="stretch", hide_index=True, height=430)
 # ── 計算式展開 ────────────────────────────────────────────
 with st.expander("📋 查看各車型詳細計算式"):
     for car, total in zip(car_data, totals):
-        neicu, htw_val, n3, n4, n5, ns, _ = calc(car)
+        neicu, htw_val, n1, n3, n4, n5, ns, _ = calc(car)
         color = "#cc0000" if total == max_total else "#333"
         bold  = "700" if total == max_total else "400"
         parts = []
@@ -259,7 +266,8 @@ with st.expander("📋 查看各車型詳細計算式"):
             parts.append(f"內促 ${neicu:,}（牌價${civic_price:,}×2%↓百位）")
         else:
             parts.append(f"內促 ${neicu:,}")
-        parts += [f"SP ${car['sp']:,}", "HTW不計" if car["htw"] is None else f"HTW ${htw_val:,}", f"備1 ${note1:,}"]
+        parts += [f"SP ${car['sp']:,}", "HTW不計" if car["htw"] is None else f"HTW ${htw_val:,}"]
+        if n1: parts.append(f"備1 ${n1:,}")
         if n3: parts.append(f"備3 ${n3:,}")
         if n4: parts.append(f"備4 ${n4:,}")
         if n5: parts.append(f"備5 ${n5:,}")
@@ -274,10 +282,10 @@ st.markdown("---")
 st.caption("※ HTW：依12月全車系領牌台數（不含PRELUDE）計算單台獎金。國產電油 1台$8,000／2台$9,000／3台$11,000／4台以上$12,000；國產汽油＋進口每台$5,000。")
 st.caption("※ SP 取各方案最高現金選項。CR-V VTi-S/S 本月僅延長保固（無現金）；CIVIC 上市後 SP 為 0；PRELUDE 無。")
 st.caption("※ 內促：CIVIC 以牌價 2% 計算（無條件刪去到百位數）；CR-V e:HEV S 本月無內促。")
-st.caption("※ 備註1 取2026年11月成績。ZR-V 另有乙式保險 +$3,000（未含於本表）。")
+st.caption("※ 備註1 取2026年11月成績（CR-V e:HEV S 不適用）。ZR-V 另有乙式保險 +$3,000（未含於本表）。")
 st.caption("※ 備註2：12/6前以第4台內促計算。")
-st.caption("※ 備註3：現訂交3台以上 $3,000/台、5台 $4,000/台、7台 $5,000/台。CR-V e:HEV S 庫存加給改用簽呈獎勵案，不另加 $3,000。")
-st.caption("※ 簽呈 CR-V e:HEV S 獎勵案：11–12月現訂交 CR-V e:HEV S N台，當月現訂交每台 +N×$1,000（直販車計台數不計獎勵），每人獎金上限 $20,000，表中每台金額未套上限。")
+st.caption("※ 備註3：現訂交3台以上 $3,000/台、5台 $4,000/台、7台 $5,000/台。販售12月前庫存 CR-V e:HEV S 每台再 +$3,000。")
+st.caption("※ 簽呈 CR-V e:HEV S 獎勵案：11–12月現訂交 CR-V e:HEV S N台，當月現訂交每台 +N×$1,000（直販車計台數不計獎勵），每人獎金上限 $20,000，表中每台金額未套上限。CR-V e:HEV S 適用本案，不另加備註1。")
 st.caption("※ 備註4：法人達成率100%且本人販售5台以上，CR-V 現訂交每台 +$5,000；達成率110% 每台 +$10,000（直販車不計）。")
 st.caption("※ 備註5：12月前庫存 CR-V e:HEV S 銷售3台以上的課，銷售最多的前二課，課員每台12月現訂交 +$2,000。")
 st.caption("※ 備註6：12月不留庫存，每留1台庫存，內促／直販車每台 -$2,000（未含於本表）。")
