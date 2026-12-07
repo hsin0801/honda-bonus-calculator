@@ -247,7 +247,16 @@ def style_table(df_in):
         return [""] * len(row)
     return df_in.style.apply(row_style, axis=1)
 
-st.dataframe(style_table(df), width="stretch", hide_index=True, height=430)
+st.dataframe(
+    style_table(df),
+    width="stretch",
+    hide_index=True,
+    height=430,
+    column_config={
+        "車系": st.column_config.TextColumn("車系", pinned=True),
+        "車型": st.column_config.TextColumn("車型", pinned=True),
+    },
+)
 
 # ── 計算式展開 ────────────────────────────────────────────
 with st.expander("📋 查看各車型詳細計算式"):
