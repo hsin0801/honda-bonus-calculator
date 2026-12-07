@@ -132,14 +132,15 @@ n3_stock_on = st.toggle(
 
 note5_on = st.toggle(
         "⑥ 備註5：所屬課為庫存 CR-V e:HEV S 前二課（每台 +2,000）",
-        value=True,
+        value=False,
         help="12月前庫存 CR-V e:HEV S 銷售3台以上的課，銷售最多的前二課，課員每台12月現訂交+2,000"
     )
 
 note4_option = st.radio(
     "⑤ 備註4：法人達成率（需本人12月販售5台以上，CR-V 現訂交每台加給；直販車不計）",
     ["達成率110%（CR-V +10,000/台）", "達成率100%（CR-V +5,000/台）", "未達成（無）"],
-    horizontal=True
+    horizontal=True,
+    index=1
 )
 n4_crv = {"達成率110%（CR-V +10,000/台）":10000, "達成率100%（CR-V +5,000/台）":5000, "未達成（無）":0}[note4_option]
 n5_all = 2000 if note5_on else 0
@@ -181,6 +182,8 @@ def calc(car):
     n3 = n3_all + (3000 if (car["crv_s"] and n3_stock_on and n3_all > 0) else 0)
     n4 = n4_crv if car["is_crv"] else 0
     n5 = n5_all
+    if car["section"] == "PRELUDE":      # PRELUDE 不算任何備註
+        n1 = n3 = n4 = n5 = 0
     total = neicu + car["sp"] + htw_val + n1 + n3 + n4 + n5
     return neicu, htw_val, n1, n3, n4, n5, total
 
@@ -200,7 +203,7 @@ for car in car_data:
         "內促":            neicu_label,
         "SP最高現金":      f"${car['sp']:,}（{car['sp_note']}）",
         "HTW":             "—（PRELUDE不計）" if car["htw"] is None else f"${htw_val:,}",
-        "備註1":           f"+${n1:,}" if n1 else "—（不加）",
+        "備註1":           f"+${n1:,}" if n1 else "—（不計）",
         "備註3":           f"+${n3:,}" if n3 else "—",
         "備註4":           f"+${n4:,}" if n4 else "—",
         "備註5":           f"+${n5:,}" if n5 else "—",
@@ -292,4 +295,5 @@ st.caption("※ 備註3：現訂交3台以上 $3,000/台、5台 $4,000/台、7�
 st.caption("※ 備註4：法人達成率100%且本人販售5台以上，CR-V 現訂交每台 +$5,000；達成率110% 每台 +$10,000（直販車不計）。")
 st.caption("※ 備註5：12月前庫存 CR-V e:HEV S 銷售3台以上的課，銷售最多的前二課，課員每台12月現訂交 +$2,000。")
 st.caption("※ 備註6：12月不留庫存，每留1台庫存，內促／直販車每台 -$2,000（未含於本表）。")
+st.caption("※ PRELUDE 不計任何備註獎勵。")
 st.caption("※ 本試算表僅供參考，實際獎金依 Honda Taiwan 官方公告為準。")
